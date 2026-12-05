@@ -1,4 +1,13 @@
-import { BowlFoodIcon, CheckIcon, ListChecksIcon, PillIcon, SignInIcon, SignOutIcon, type Icon } from '@/components/icons';
+import {
+  BowlFoodIcon,
+  CheckIcon,
+  ListChecksIcon,
+  PawPrintIcon,
+  PillIcon,
+  SignInIcon,
+  SignOutIcon,
+  type Icon,
+} from '@/components/icons';
 import { useCallback, useState } from 'react';
 import { Pressable, View } from 'react-native';
 
@@ -39,6 +48,7 @@ function dataPorExtenso() {
 const iconeDaTarefa: Record<Tarefa['tipo'], { icon: Icon; tone: Tone }> = {
   refeicao: { icon: BowlFoodIcon, tone: 'sun' },
   remedio: { icon: PillIcon, tone: 'lilac' },
+  passeio: { icon: PawPrintIcon, tone: 'primary' },
   outra: { icon: ListChecksIcon, tone: 'mint' },
 };
 
