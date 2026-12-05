@@ -12,8 +12,15 @@ export type Tarefa = {
   feita: boolean;
 };
 
-/** Rotina do dia, em ordem de horário (sem horário fica no fim). */
+/**
+ * Rotina do dia, em ordem de horário (sem horário fica no fim). Antes de
+ * buscar, cria as tarefas que faltam: a rotina padrão nos horários com
+ * hóspede e os remédios de cada cão.
+ */
 export async function buscarTarefas(negocioId: string, dia: Date): Promise<Tarefa[]> {
+  const geracao = await supabase.rpc('gerar_tarefas', { negocio_id: negocioId, dia: diaISO(dia) });
+  if (geracao.error) throw geracao.error;
+
   const { data, error } = await supabase
     .from('tarefas')
     .select('id, tipo, titulo, detalhe, horario, feita_em')
