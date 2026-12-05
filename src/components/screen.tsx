@@ -1,5 +1,5 @@
-import type { PropsWithChildren, ReactNode } from 'react';
-import { ScrollView, View } from 'react-native';
+import { useState, type PropsWithChildren, type ReactNode } from 'react';
+import { RefreshControl, ScrollView, View } from 'react-native';
 
 import { Paw } from '@/components/illustrations/paw';
 import { Heading } from '@/components/ui/heading';
@@ -11,14 +11,40 @@ type ScreenProps = PropsWithChildren<{
   subtitle?: string;
   /** Elemento à direita do título, como um desenho ou um botão. */
   aside?: ReactNode;
+  /** Liga o "puxar para atualizar"; o indicador gira até a promessa terminar. */
+  onAtualizar?: () => Promise<unknown>;
 }>;
 
 /** Estrutura padrão das abas: cabeçalho com patinhas de enfeite e conteúdo com rolagem. */
-export function Screen({ title, subtitle, aside, children }: ScreenProps) {
+export function Screen({ title, subtitle, aside, onAtualizar, children }: ScreenProps) {
   const { colors } = useTheme();
+  // Só o gesto de puxar mostra o indicador; as buscas ao abrir a aba, não.
+  const [atualizando, setAtualizando] = useState(false);
+
+  const atualizar = async () => {
+    setAtualizando(true);
+    try {
+      await onAtualizar?.();
+    } finally {
+      setAtualizando(false);
+    }
+  };
+
   return (
     <View className="flex-1 bg-background pt-safe">
-      <ScrollView contentContainerClassName="px-4 pb-12 pt-4" showsVerticalScrollIndicator={false}>
+      <ScrollView
+        contentContainerClassName="px-4 pb-12 pt-4"
+        showsVerticalScrollIndicator={false}
+        refreshControl={
+          onAtualizar ? (
+            <RefreshControl
+              refreshing={atualizando}
+              onRefresh={atualizar}
+              tintColor={colors.primary}
+              colors={[colors.primary]}
+            />
+          ) : undefined
+        }>
         <View className="w-full max-w-[720px] gap-4 self-center">
           <View className="flex-row items-center gap-3">
             <View pointerEvents="none" className="absolute inset-0">

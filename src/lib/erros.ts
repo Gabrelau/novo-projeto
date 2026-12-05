@@ -22,8 +22,14 @@ export function mensagemDeErro(erro: unknown): string {
     }
     return erro.message;
   }
-  if (erro instanceof Error) {
-    return erro.message;
+  // Erros das consultas (PostgrestError) nem sempre são instâncias de Error.
+  const mensagem =
+    erro instanceof Error ? erro.message : (erro as { message?: unknown } | null)?.message;
+  if (typeof mensagem === 'string' && mensagem) {
+    if (/network request failed|fetch failed|failed to fetch/i.test(mensagem)) {
+      return 'Sem conexão com a internet. Tente de novo.';
+    }
+    return mensagem;
   }
   return 'Algo deu errado. Tente de novo.';
 }

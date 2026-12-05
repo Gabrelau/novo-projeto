@@ -3,7 +3,13 @@ import { createContext, useCallback, useEffect, useState, type PropsWithChildren
 
 import { supabase } from '@/lib/supabase';
 
-export type NegocioAtual = { id: string; nome: string };
+export type NegocioAtual = {
+  id: string;
+  nome: string;
+  capacidade: number;
+  /** Horário em que a diária vira, como "12:00:00". */
+  horario_corte: string;
+};
 
 type SessionContextValue = {
   session: Session | null;
@@ -21,7 +27,12 @@ export const SessionContext = createContext<SessionContextValue | null>(null);
 
 // A RLS só devolve os negócios de que o usuário é membro.
 const buscarNegocio = () =>
-  supabase.from('negocios').select('id, nome').order('criado_em').limit(1).maybeSingle();
+  supabase
+    .from('negocios')
+    .select('id, nome, capacidade, horario_corte')
+    .order('criado_em')
+    .limit(1)
+    .maybeSingle();
 
 type ResultadoNegocio = Awaited<ReturnType<typeof buscarNegocio>>;
 

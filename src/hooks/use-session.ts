@@ -10,3 +10,12 @@ export function useSession() {
   }
   return context;
 }
+
+/** Negócio do usuário, nas telas que só abrem quando ele existe (as abas). */
+export function useNegocio() {
+  const { negocio } = useSession();
+  if (!negocio) {
+    throw new Error('useNegocio só pode ser usado nas telas de quem já tem negócio');
+  }
+  return negocio;
+}

@@ -48,4 +48,5 @@ Para mudar o banco, crie uma nova migration e aplique com `npx supabase db push 
 
 - Definir o nome do app (a pasta atual se chama `novo-projeto`).
 - O projeto do Supabase ficou na região us-east-2 (Ohio). Decidir se recria em São Paulo antes de ter dados reais.
+- No plano gratuito, o Supabase pausa o projeto depois de uns 7 dias sem uso e o endereço some do DNS. Para retomar: painel do Supabase > **Resume project**. Antes de ter clientes reais, passar para o plano pago.
 - O código de login só chega se o modelo de e-mail "Magic link" tiver `{{ .Token }}`. Projetos gratuitos criados depois de 3 de junho de 2026 não podem editar os modelos usando o envio padrão do Supabase, que também só entrega para e-mails da equipe do projeto e tem limite baixo por hora. É preciso configurar um SMTP próprio (Resend, Postmark, SES etc.) e então trocar o modelo.

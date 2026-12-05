@@ -14,8 +14,10 @@ import {
   UsersThreeIcon,
   type Icon,
 } from '@/components/icons';
+import { useCallback } from 'react';
 import { Pressable, View } from 'react-native';
 
+import { EstadoConsulta, ListaVazia } from '@/components/estado-consulta';
 import { IconBubble } from '@/components/icon-bubble';
 import { Cat } from '@/components/illustrations/cat';
 import { Dog } from '@/components/illustrations/dog';
@@ -26,9 +28,14 @@ import type { Tone } from '@/components/tone';
 import { Card } from '@/components/ui/card';
 import { Heading } from '@/components/ui/heading';
 import { Text } from '@/components/ui/text';
-import { CAPACIDADE } from '@/data/mock';
-import { useSession } from '@/hooks/use-session';
+import { buscarTemporadas } from '@/data/reservas';
+import { buscarServicos, type Servico } from '@/data/servicos';
+import { useConsulta } from '@/hooks/use-consulta';
+import { useNegocio, useSession } from '@/hooks/use-session';
 import { useTheme } from '@/hooks/use-theme';
+import { horarioPorExtenso } from '@/lib/datas';
+import type { Enums } from '@/lib/database.types';
+import { plural, rotuloModalidade } from '@/lib/formato';
 
 const aparencias: { value: ThemePreference; label: string; icon: Icon }[] = [
   { value: 'system', label: 'Sistema', icon: DeviceMobileIcon },
@@ -36,20 +43,42 @@ const aparencias: { value: ThemePreference; label: string; icon: Icon }[] = [
   { value: 'dark', label: 'Escuro', icon: MoonIcon },
 ];
 
-const servicos: { nome: string; modalidade: string; icon: Icon; tone: Tone }[] = [
-  { nome: 'Hospedagem', modalidade: 'Estadia', icon: BedIcon, tone: 'primary' },
-  { nome: 'Creche', modalidade: 'Diária', icon: HouseLineIcon, tone: 'mint' },
-  { nome: 'Banho e tosa', modalidade: 'Sessão', icon: BathtubIcon, tone: 'lilac' },
-  { nome: 'Adestramento', modalidade: 'Sessão', icon: TennisBallIcon, tone: 'sun' },
-  { nome: 'Leva e traz', modalidade: 'Adicional', icon: CarIcon, tone: 'neutral' },
-];
+const iconeDaModalidade: Record<Enums<'modalidade'>, { icon: Icon; tone: Tone }> = {
+  estadia: { icon: BedIcon, tone: 'primary' },
+  diaria: { icon: HouseLineIcon, tone: 'mint' },
+  sessao: { icon: TennisBallIcon, tone: 'lilac' },
+  adicional: { icon: CarIcon, tone: 'neutral' },
+};
+
+/** Banho e tosa ganha a banheira; as outras sessões ficam com a bolinha. */
+function iconeDoServico(servico: Servico) {
+  if (servico.modalidade === 'sessao' && /banho|tosa/i.test(servico.nome)) {
+    return { icon: BathtubIcon, tone: 'lilac' as const };
+  }
+  return iconeDaModalidade[servico.modalidade];
+}
 
 export default function AjustesScreen() {
   const { colors, preference, setPreference, scheme } = useTheme();
-  const { session, negocio, sair } = useSession();
+  const { session, sair } = useSession();
+  const negocio = useNegocio();
+
+  const buscar = useCallback(async () => {
+    const hoje = new Date();
+    const [servicos, temporadas] = await Promise.all([
+      buscarServicos(negocio.id),
+      // Só as que ainda não acabaram.
+      buscarTemporadas(negocio.id, hoje, new Date(hoje.getFullYear() + 100, 0, 1)),
+    ]);
+    return { servicos, temporadas };
+  }, [negocio.id]);
+  const { dados, erro, recarregar } = useConsulta(buscar);
+
+  const horario = horarioPorExtenso(negocio.horario_corte);
+  const temporadas = dados ? (dados.temporadas.length ? plural(dados.temporadas.length, 'período') : 'Nenhuma') : '…';
 
   return (
-    <Screen title="Ajustes" subtitle={negocio?.nome ?? 'Seu negócio e o app'}>
+    <Screen title="Ajustes" subtitle={negocio.nome} onAtualizar={recarregar}>
       <Card className="gap-4 rounded-3xl">
         <View className="flex-row items-center justify-between">
           <View className="gap-0.5">
@@ -96,23 +125,28 @@ export default function AjustesScreen() {
         <Heading size="md" className="mb-2 font-nunito-bold font-normal">
           Hospedagem
         </Heading>
-        <Linha icon={UsersThreeIcon} tone="primary" titulo="Capacidade" valor={`${CAPACIDADE} cães`} />
-        <Linha icon={ClockIcon} tone="lilac" titulo="Horário da diária" valor="12h às 12h" />
-        <Linha icon={StarIcon} tone="sun" titulo="Alta temporada" valor="2 períodos" />
+        <Linha icon={UsersThreeIcon} tone="primary" titulo="Capacidade" valor={plural(negocio.capacidade, 'cão', 'cães')} />
+        <Linha icon={ClockIcon} tone="lilac" titulo="Horário da diária" valor={`${horario} às ${horario}`} />
+        <Linha icon={StarIcon} tone="sun" titulo="Alta temporada" valor={temporadas} />
       </Card>
 
       <Card className="gap-1 rounded-3xl">
         <Heading size="md" className="mb-2 font-nunito-bold font-normal">
           Serviços
         </Heading>
-        {servicos.map((servico) => (
-          <Pressable key={servico.nome} className="flex-row items-center gap-3 py-2">
-            <IconBubble icon={servico.icon} tone={servico.tone} size={36} />
-            <Text className="flex-1 font-nunito-bold">{servico.nome}</Text>
-            <Tag label={servico.modalidade} />
-            <CaretRightIcon size={16} color={colors.textSecondary} />
-          </Pressable>
-        ))}
+        <EstadoConsulta temDados={!!dados} erro={erro} tentarDeNovo={recarregar} />
+        {dados?.servicos.length === 0 && <ListaVazia texto="Nenhum serviço cadastrado ainda." />}
+        {dados?.servicos.map((servico) => {
+          const { icon, tone } = iconeDoServico(servico);
+          return (
+            <Pressable key={servico.id} className="flex-row items-center gap-3 py-2">
+              <IconBubble icon={icon} tone={tone} size={36} />
+              <Text className="flex-1 font-nunito-bold">{servico.nome}</Text>
+              <Tag label={rotuloModalidade[servico.modalidade]} />
+              <CaretRightIcon size={16} color={colors.textSecondary} />
+            </Pressable>
+          );
+        })}
       </Card>
 
       <Card className="gap-1 rounded-3xl">
@@ -127,7 +161,7 @@ export default function AjustesScreen() {
       </Card>
 
       <Text size="xs" className="text-center text-muted-foreground">
-        Versão 1.0.0 · dados de exemplo
+        Versão 1.0.0
       </Text>
     </Screen>
   );
