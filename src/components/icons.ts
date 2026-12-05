@@ -20,6 +20,7 @@ export { ClockIcon } from 'phosphor-react-native/src/icons/Clock';
 export { DeviceMobileIcon } from 'phosphor-react-native/src/icons/DeviceMobile';
 export { GearSixIcon } from 'phosphor-react-native/src/icons/GearSix';
 export { HouseLineIcon } from 'phosphor-react-native/src/icons/HouseLine';
+export { ListChecksIcon } from 'phosphor-react-native/src/icons/ListChecks';
 export { MagnifyingGlassIcon } from 'phosphor-react-native/src/icons/MagnifyingGlass';
 export { MoonIcon } from 'phosphor-react-native/src/icons/Moon';
 export { PawPrintIcon } from 'phosphor-react-native/src/icons/PawPrint';

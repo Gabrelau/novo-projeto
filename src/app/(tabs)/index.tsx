@@ -1,19 +1,29 @@
-import { BowlFoodIcon, CheckIcon, PillIcon, SignInIcon, SignOutIcon, type Icon } from '@/components/icons';
-import { useState } from 'react';
+import { BowlFoodIcon, CheckIcon, ListChecksIcon, PillIcon, SignInIcon, SignOutIcon, type Icon } from '@/components/icons';
+import { useCallback, useState } from 'react';
 import { Pressable, View } from 'react-native';
 
+import { EstadoConsulta, ListaVazia } from '@/components/estado-consulta';
 import { IconBubble } from '@/components/icon-bubble';
 import { Cat } from '@/components/illustrations/cat';
 import { Dog } from '@/components/illustrations/dog';
 import { PetAvatar } from '@/components/pet-avatar';
 import { Screen } from '@/components/screen';
 import { Tag } from '@/components/tag';
+import type { Tone } from '@/components/tone';
 import { Card } from '@/components/ui/card';
 import { Heading } from '@/components/ui/heading';
 import { Progress, ProgressFilledTrack } from '@/components/ui/progress';
 import { Text } from '@/components/ui/text';
-import { brl, CAPACIDADE, cobrancasPendentes, hoje, petPorId } from '@/data/mock';
+import { buscarCobrancasAbertas, type CobrancaAberta } from '@/data/financeiro';
+import type { Pet } from '@/data/pets';
+import { buscarReservas, hospedesDoDia, type Reserva } from '@/data/reservas';
+import { buscarTarefas, marcarTarefa, type Tarefa } from '@/data/tarefas';
+import { useConsulta } from '@/hooks/use-consulta';
+import { useNegocio } from '@/hooks/use-session';
 import { useTheme } from '@/hooks/use-theme';
+import { comMaiuscula, diasEntre, horaDe, inicioDoDia, somarDias } from '@/lib/datas';
+import { mensagemDeErro } from '@/lib/erros';
+import { brl, plural } from '@/lib/formato';
 
 function saudacao() {
   const hora = new Date().getHours();
@@ -23,35 +33,88 @@ function saudacao() {
 }
 
 function dataPorExtenso() {
-  const texto = new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' });
-  return texto.charAt(0).toUpperCase() + texto.slice(1);
+  return comMaiuscula(new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' }));
 }
 
+const iconeDaTarefa: Record<Tarefa['tipo'], { icon: Icon; tone: Tone }> = {
+  refeicao: { icon: BowlFoodIcon, tone: 'sun' },
+  remedio: { icon: PillIcon, tone: 'lilac' },
+  outra: { icon: ListChecksIcon, tone: 'mint' },
+};
+
+type Movimento = { chave: string; pet: Pet; horario: string; nota: string; alerta: boolean };
+
 export default function HojeScreen() {
-  const { colors } = useTheme();
-  const [feitas, setFeitas] = useState(() => new Set(hoje.tarefas.filter((t) => t.feita).map((t) => t.id)));
+  const negocio = useNegocio();
 
-  const ocupadas = hoje.hospedados.length + hoje.entradas.length;
-  const pagamentosHoje = cobrancasPendentes.filter((c) => c.vencimento === 'Hoje');
+  const buscar = useCallback(async () => {
+    const hoje = inicioDoDia(new Date());
+    const [reservas, tarefas, cobrancas] = await Promise.all([
+      buscarReservas(negocio.id, hoje, somarDias(hoje, 1)),
+      buscarTarefas(negocio.id, hoje),
+      buscarCobrancasAbertas(negocio.id),
+    ]);
+    return { hoje, reservas, tarefas, cobrancas };
+  }, [negocio.id]);
 
-  const alternar = (id: string) =>
-    setFeitas((atual) => {
-      const proximo = new Set(atual);
-      if (proximo.has(id)) proximo.delete(id);
-      else proximo.add(id);
-      return proximo;
-    });
+  const { dados, erro, recarregar } = useConsulta(buscar);
 
   return (
-    <Screen title={saudacao()} subtitle={dataPorExtenso()}>
+    <Screen title={saudacao()} subtitle={dataPorExtenso()} onAtualizar={recarregar}>
+      <EstadoConsulta temDados={!!dados} erro={erro} tentarDeNovo={recarregar} />
+      {dados && <ConteudoDeHoje {...dados} />}
+    </Screen>
+  );
+}
+
+type ConteudoDeHojeProps = {
+  hoje: Date;
+  reservas: Reserva[];
+  tarefas: Tarefa[];
+  cobrancas: CobrancaAberta[];
+};
+
+function ConteudoDeHoje({ hoje, reservas, tarefas, cobrancas }: ConteudoDeHojeProps) {
+  const negocio = useNegocio();
+  const ocupadas = hospedesDoDia(reservas, hoje, negocio.horario_corte).total;
+
+  const emAberto = new Set(cobrancas.map((c) => c.reservaId));
+  const ehHoje = (momento: Date) => diasEntre(hoje, momento) === 0;
+
+  const entradas: Movimento[] = reservas
+    .filter((r) => ehHoje(r.entrada))
+    .flatMap((r) =>
+      r.caes.map((pet) => ({
+        chave: `${r.id}-${pet.id}`,
+        pet,
+        horario: horaDe(r.entrada),
+        nota: emAberto.has(r.id) ? 'Pagamento pendente' : r.servico,
+        alerta: emAberto.has(r.id),
+      })),
+    );
+  const saidas: Movimento[] = reservas
+    .filter((r) => ehHoje(r.saida))
+    .flatMap((r) =>
+      r.caes.map((pet) => ({
+        chave: `${r.id}-${pet.id}`,
+        pet,
+        horario: horaDe(r.saida),
+        nota: pet.pertences ? plural(pet.pertences, 'pertence') : r.servico,
+        alerta: false,
+      })),
+    );
+  const pagamentosHoje = cobrancas.filter((c) => diasEntre(hoje, c.vencimento) === 0);
+
+  return (
+    <>
       <Card className="flex-row items-end overflow-hidden rounded-3xl border-0 bg-accent">
         <View className="flex-1 gap-1 pb-1">
           <Text className="font-nunito-extrabold text-xs tracking-wider text-primary">HOSPEDAGEM HOJE</Text>
           <Heading size="3xl" className="font-heading font-normal">
-            {ocupadas} de {CAPACIDADE}
+            {ocupadas} de {negocio.capacidade}
           </Heading>
           <Text className="text-muted-foreground">vagas ocupadas</Text>
-          <Progress value={(ocupadas / CAPACIDADE) * 100} className="mt-1 h-2.5 bg-card">
+          <Progress value={Math.min(100, (ocupadas / negocio.capacidade) * 100)} className="mt-1 h-2.5 bg-card">
             <ProgressFilledTrack className="rounded-full" />
           </Progress>
         </View>
@@ -64,76 +127,22 @@ export default function HojeScreen() {
       </Card>
 
       <View className="flex-row flex-wrap gap-4">
-        <MovementCard
-          title="Entradas"
-          icon={SignInIcon}
-          tone="mint"
-          items={hoje.entradas.map((e) => ({
-            petId: e.petId,
-            horario: e.horario,
-            nota: e.sinalPago ? 'Sinal pago' : 'Sinal pendente',
-            alerta: !e.sinalPago,
-          }))}
-        />
-        <MovementCard
-          title="Saídas"
-          icon={SignOutIcon}
-          tone="lilac"
-          items={hoje.saidas.map((s) => ({
-            petId: s.petId,
-            horario: s.horario,
-            nota: `${s.pertences} pertences`,
-            alerta: false,
-          }))}
-        />
+        <MovementCard title="Entradas" icon={SignInIcon} tone="mint" items={entradas} vazio="Nenhuma entrada hoje." />
+        <MovementCard title="SaÃ­das" icon={SignOutIcon} tone="lilac" items={saidas} vazio="Nenhuma saÃ­da hoje." />
       </View>
 
-      <Card className="gap-3 rounded-3xl">
-        <View className="flex-row items-center justify-between">
-          <Heading size="md" className="font-nunito-bold font-normal">
-            Rotina do dia
-          </Heading>
-          <Text size="sm" className="text-muted-foreground">
-            {feitas.size} de {hoje.tarefas.length} feitas
-          </Text>
-        </View>
-        {hoje.tarefas.map((tarefa) => {
-          const feita = feitas.has(tarefa.id);
-          const remedio = tarefa.tipo === 'remedio';
-          return (
-            <Pressable
-              key={tarefa.id}
-              onPress={() => alternar(tarefa.id)}
-              accessibilityRole="checkbox"
-              accessibilityState={{ checked: feita }}
-              className="flex-row items-center gap-3">
-              <View
-                className={`h-7 w-7 items-center justify-center rounded-lg border-2 ${
-                  feita ? 'border-mint bg-mint' : 'border-border'
-                }`}>
-                {feita && <CheckIcon size={16} weight="bold" color={colors.surface} />}
-              </View>
-              <IconBubble icon={remedio ? PillIcon : BowlFoodIcon} tone={remedio ? 'lilac' : 'sun'} size={36} />
-              <View className="flex-1">
-                <Text className={`font-nunito-bold ${feita ? 'text-muted-foreground line-through' : ''}`}>
-                  {tarefa.titulo}
-                </Text>
-                <Text size="sm" className="text-muted-foreground">
-                  {tarefa.horario} · {tarefa.detalhe}
-                </Text>
-              </View>
-            </Pressable>
-          );
-        })}
-      </Card>
+      <Rotina tarefas={tarefas} />
 
       <Card className="gap-3 rounded-3xl">
         <View className="flex-row items-center justify-between">
           <Heading size="md" className="font-nunito-bold font-normal">
             Pagamentos de hoje
           </Heading>
-          <Tag label={brl(pagamentosHoje.reduce((soma, c) => soma + c.valor, 0))} tone="sun" />
+          {pagamentosHoje.length > 0 && (
+            <Tag label={brl(pagamentosHoje.reduce((soma, c) => soma + c.valor, 0))} tone="sun" />
+          )}
         </View>
+        {pagamentosHoje.length === 0 && <ListaVazia texto="Nenhum pagamento vence hoje." />}
         {pagamentosHoje.map((cobranca) => (
           <View key={cobranca.id} className="flex-row items-center gap-3">
             <View className="flex-1">
@@ -146,7 +155,81 @@ export default function HojeScreen() {
           </View>
         ))}
       </Card>
-    </Screen>
+    </>
+  );
+}
+
+function Rotina({ tarefas }: { tarefas: Tarefa[] }) {
+  const { colors } = useTheme();
+  // MarcaÃ§Ãµes feitas nesta tela, mostradas antes de o banco confirmar.
+  const [marcadas, setMarcadas] = useState<Record<string, boolean>>({});
+  const [aviso, setAviso] = useState<string | null>(null);
+
+  const estaFeita = (tarefa: Tarefa) => marcadas[tarefa.id] ?? tarefa.feita;
+  const totalFeitas = tarefas.filter(estaFeita).length;
+
+  const alternar = async (tarefa: Tarefa) => {
+    const feita = !estaFeita(tarefa);
+    setMarcadas((atual) => ({ ...atual, [tarefa.id]: feita }));
+    setAviso(null);
+    try {
+      await marcarTarefa(tarefa.id, feita);
+    } catch (erro) {
+      setMarcadas((atual) => ({ ...atual, [tarefa.id]: !feita }));
+      setAviso(`NÃ£o deu para salvar "${tarefa.titulo}": ${mensagemDeErro(erro)}`);
+    }
+  };
+
+  return (
+    <Card className="gap-3 rounded-3xl">
+      <View className="flex-row items-center justify-between">
+        <Heading size="md" className="font-nunito-bold font-normal">
+          Rotina do dia
+        </Heading>
+        {tarefas.length > 0 && (
+          <Text size="sm" className="text-muted-foreground">
+            {totalFeitas} de {tarefas.length} feitas
+          </Text>
+        )}
+      </View>
+      {tarefas.length === 0 && <ListaVazia texto="Nenhuma tarefa para hoje." />}
+      {tarefas.map((tarefa) => {
+        const feita = estaFeita(tarefa);
+        const { icon, tone } = iconeDaTarefa[tarefa.tipo];
+        const detalhe = [tarefa.horario, tarefa.detalhe].filter(Boolean).join(' Â· ');
+        return (
+          <Pressable
+            key={tarefa.id}
+            onPress={() => alternar(tarefa)}
+            accessibilityRole="checkbox"
+            accessibilityState={{ checked: feita }}
+            className="flex-row items-center gap-3">
+            <View
+              className={`h-7 w-7 items-center justify-center rounded-lg border-2 ${
+                feita ? 'border-mint bg-mint' : 'border-border'
+              }`}>
+              {feita && <CheckIcon size={16} weight="bold" color={colors.surface} />}
+            </View>
+            <IconBubble icon={icon} tone={tone} size={36} />
+            <View className="flex-1">
+              <Text className={`font-nunito-bold ${feita ? 'text-muted-foreground line-through' : ''}`}>
+                {tarefa.titulo}
+              </Text>
+              {detalhe ? (
+                <Text size="sm" className="text-muted-foreground">
+                  {detalhe}
+                </Text>
+              ) : null}
+            </View>
+          </Pressable>
+        );
+      })}
+      {aviso && (
+        <Text size="sm" className="font-nunito-semibold text-destructive">
+          {aviso}
+        </Text>
+      )}
+    </Card>
   );
 }
 
@@ -154,10 +237,11 @@ type MovementCardProps = {
   title: string;
   icon: Icon;
   tone: 'mint' | 'lilac';
-  items: { petId: string; horario: string; nota: string; alerta: boolean }[];
+  items: Movimento[];
+  vazio: string;
 };
 
-function MovementCard({ title, icon, tone, items }: MovementCardProps) {
+function MovementCard({ title, icon, tone, items, vazio }: MovementCardProps) {
   return (
     <Card className="min-w-[260px] flex-1 gap-3 rounded-3xl">
       <View className="flex-row items-center gap-2">
@@ -166,21 +250,19 @@ function MovementCard({ title, icon, tone, items }: MovementCardProps) {
           {title}
         </Heading>
       </View>
-      {items.map((item) => {
-        const { pet } = petPorId(item.petId);
-        return (
-          <View key={item.petId} className="flex-row items-center gap-3">
-            <PetAvatar look={pet.look} size={44} />
-            <View className="flex-1">
-              <Text className="font-nunito-bold">{pet.nome}</Text>
-              <Text size="sm" className="text-muted-foreground">
-                {item.horario}
-              </Text>
-            </View>
-            <Tag label={item.nota} tone={item.alerta ? 'danger' : 'neutral'} />
+      {items.length === 0 && <ListaVazia texto={vazio} />}
+      {items.map((item) => (
+        <View key={item.chave} className="flex-row items-center gap-3">
+          <PetAvatar look={item.pet.look} size={44} />
+          <View className="flex-1">
+            <Text className="font-nunito-bold">{item.pet.nome}</Text>
+            <Text size="sm" className="text-muted-foreground">
+              {item.horario}
+            </Text>
           </View>
-        );
-      })}
+          <Tag label={item.nota} tone={item.alerta ? 'danger' : 'neutral'} />
+        </View>
+      ))}
     </Card>
   );
 }
