@@ -128,7 +128,7 @@ function ConteudoDeHoje({ hoje, reservas, tarefas, cobrancas }: ConteudoDeHojePr
 
       <View className="flex-row flex-wrap gap-4">
         <MovementCard title="Entradas" icon={SignInIcon} tone="mint" items={entradas} vazio="Nenhuma entrada hoje." />
-        <MovementCard title="SaÃ­das" icon={SignOutIcon} tone="lilac" items={saidas} vazio="Nenhuma saÃ­da hoje." />
+        <MovementCard title="Saídas" icon={SignOutIcon} tone="lilac" items={saidas} vazio="Nenhuma saída hoje." />
       </View>
 
       <Rotina tarefas={tarefas} />
@@ -161,7 +161,7 @@ function ConteudoDeHoje({ hoje, reservas, tarefas, cobrancas }: ConteudoDeHojePr
 
 function Rotina({ tarefas }: { tarefas: Tarefa[] }) {
   const { colors } = useTheme();
-  // MarcaÃ§Ãµes feitas nesta tela, mostradas antes de o banco confirmar.
+  // Marcações feitas nesta tela, mostradas antes de o banco confirmar.
   const [marcadas, setMarcadas] = useState<Record<string, boolean>>({});
   const [aviso, setAviso] = useState<string | null>(null);
 
@@ -176,7 +176,7 @@ function Rotina({ tarefas }: { tarefas: Tarefa[] }) {
       await marcarTarefa(tarefa.id, feita);
     } catch (erro) {
       setMarcadas((atual) => ({ ...atual, [tarefa.id]: !feita }));
-      setAviso(`NÃ£o deu para salvar "${tarefa.titulo}": ${mensagemDeErro(erro)}`);
+      setAviso(`Não deu para salvar "${tarefa.titulo}": ${mensagemDeErro(erro)}`);
     }
   };
 
@@ -196,7 +196,7 @@ function Rotina({ tarefas }: { tarefas: Tarefa[] }) {
       {tarefas.map((tarefa) => {
         const feita = estaFeita(tarefa);
         const { icon, tone } = iconeDaTarefa[tarefa.tipo];
-        const detalhe = [tarefa.horario, tarefa.detalhe].filter(Boolean).join(' Â· ');
+        const detalhe = [tarefa.horario, tarefa.detalhe].filter(Boolean).join(' · ');
         return (
           <Pressable
             key={tarefa.id}
