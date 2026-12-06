@@ -1,6 +1,7 @@
 import type { Session } from '@supabase/supabase-js';
 import { createContext, useCallback, useEffect, useState, type PropsWithChildren } from 'react';
 
+import type { Enums } from '@/lib/database.types';
 import { supabase } from '@/lib/supabase';
 
 export type NegocioAtual = {
@@ -9,6 +10,12 @@ export type NegocioAtual = {
   capacidade: number;
   /** Horário em que a diária vira, como "12:00:00". */
   horario_corte: string;
+  /** Forma de cobrança padrão das reservas novas. */
+  forma_cobranca: Enums<'forma_cobranca'>;
+  sinal_percentual: number;
+  restante_em: Enums<'momento_estadia'>;
+  /** Cão especial soma um valor à faixa ou paga uma diária própria. */
+  cobranca_especial: Enums<'cobranca_especial'>;
 };
 
 type SessionContextValue = {
@@ -29,7 +36,7 @@ export const SessionContext = createContext<SessionContextValue | null>(null);
 const buscarNegocio = () =>
   supabase
     .from('negocios')
-    .select('id, nome, capacidade, horario_corte')
+    .select('id, nome, capacidade, horario_corte, forma_cobranca, sinal_percentual, restante_em, cobranca_especial')
     .order('criado_em')
     .limit(1)
     .maybeSingle();

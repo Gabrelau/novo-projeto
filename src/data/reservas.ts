@@ -90,6 +90,32 @@ export async function buscarTemporadas(negocioId: string, de: Date, ate: Date): 
   return data;
 }
 
+export type TemporadaSalva = Temporada & { id: string };
+
+/** Períodos de alta temporada que ainda não acabaram, do mais próximo ao mais distante. */
+export async function buscarTemporadasFuturas(negocioId: string): Promise<TemporadaSalva[]> {
+  const { data, error } = await supabase
+    .from('temporadas')
+    .select('id, nome, inicio, fim')
+    .eq('negocio_id', negocioId)
+    .gte('fim', diaISO(new Date()))
+    .order('inicio');
+  if (error) throw error;
+  return data;
+}
+
+export async function criarTemporada(negocioId: string, nome: string, inicio: Date, fim: Date) {
+  const { error } = await supabase
+    .from('temporadas')
+    .insert({ negocio_id: negocioId, nome: nome.trim(), inicio: diaISO(inicio), fim: diaISO(fim) });
+  if (error) throw error;
+}
+
+export async function apagarTemporada(id: string) {
+  const { error } = await supabase.from('temporadas').delete().eq('id', id);
+  if (error) throw error;
+}
+
 export function ehAltaTemporada(temporadas: Temporada[], dia: Date) {
   const iso = diaISO(dia);
   return temporadas.some((t) => t.inicio <= iso && iso <= t.fim);

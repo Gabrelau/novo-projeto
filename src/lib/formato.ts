@@ -59,6 +59,44 @@ export function lerHorarios(texto: string): string[] | null {
   return [...new Set(horarios)].sort();
 }
 
+/** Valor em reais digitado só com números: "12000" vira "120,00". Vazio continua vazio. */
+export function mascaraDinheiro(texto: string) {
+  const digitos = texto.replace(/\D/g, '').replace(/^0+(?=\d)/, '').slice(0, 9);
+  if (!digitos) return '';
+  return (Number(digitos) / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+/** "1.234,50" vira 1234.5; vazio vira null. */
+export function lerDinheiro(texto: string): number | null {
+  const limpo = texto.replace(/\./g, '').replace(',', '.').trim();
+  if (!limpo) return null;
+  const valor = Number(limpo);
+  return Number.isFinite(valor) ? valor : null;
+}
+
+/** 1234.5 vira "1.234,50", para preencher um campo de dinheiro. */
+export const dinheiroParaCampo = (valor: number) =>
+  valor.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+/** Horário digitado só com números: "1430" vira "14:30". */
+export function mascaraHora(texto: string) {
+  const d = texto.replace(/\D/g, '').slice(0, 4);
+  return d.length <= 2 ? d : `${d.slice(0, 2)}:${d.slice(2)}`;
+}
+
+/** Data e "14:30" viram o momento; null se o horário não for válido. */
+export function juntarDataEHora(data: Date, hora: string): Date | null {
+  const achado = /^(\d{2}):(\d{2})$/.exec(hora.trim());
+  if (!achado) return null;
+  const [horas, minutos] = [Number(achado[1]), Number(achado[2])];
+  if (horas > 23 || minutos > 59) return null;
+  return new Date(data.getFullYear(), data.getMonth(), data.getDate(), horas, minutos);
+}
+
+/** Data como "10/12/2026", para preencher um campo de data. */
+export const dataParaCampo = (data: Date) =>
+  data.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' });
+
 /** "1 pet", "2 pets". */
 export const plural = (quantidade: number, singular: string, pluralDe = `${singular}s`) =>
   `${quantidade} ${quantidade === 1 ? singular : pluralDe}`;
