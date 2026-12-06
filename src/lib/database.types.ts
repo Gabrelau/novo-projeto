@@ -71,14 +71,14 @@ isOneToOne: false
                   ]
                 },"caes": {
                   Row: {
-                    "alimentacao": string | null,"aparencia": NonNullable<Json>,"ativo": boolean,"atualizado_em": string,"castrado": boolean | null,"comportamento": string | null,"criado_em": string,"especial": boolean,"especial_detalhe": string | null,"especie": Database["public"]['Enums']["especie"],"fica_separado": boolean,"foto": string | null,"id": string,"nascimento": string | null,"negocio_id": string,"nome": string,"observacoes": string | null,"porte": Database["public"]['Enums']["porte"] | null,"raca": string | null,"saude": string | null,"sexo": Database["public"]['Enums']["sexo"] | null
+                    "alimentacao": string | null,"aparencia": NonNullable<Json>,"ativo": boolean,"atualizado_em": string,"castrado": boolean | null,"comportamento": string | null,"criado_em": string,"especial": boolean,"especial_detalhe": string | null,"especie": Database["public"]['Enums']["especie"],"fica_separado": boolean,"foto": string | null,"id": string,"inativo_em": string | null,"motivo_inativo": string | null,"nascimento": string | null,"negocio_id": string,"nome": string,"observacoes": string | null,"porte": Database["public"]['Enums']["porte"] | null,"raca": string | null,"saude": string | null,"sexo": Database["public"]['Enums']["sexo"] | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "alimentacao"?: string | null,"aparencia"?: NonNullable<Json>,"ativo"?: boolean,"atualizado_em"?: string,"castrado"?: boolean | null,"comportamento"?: string | null,"criado_em"?: string,"especial"?: boolean,"especial_detalhe"?: string | null,"especie"?: Database["public"]['Enums']["especie"],"fica_separado"?: boolean,"foto"?: string | null,"id"?: string,"nascimento"?: string | null,"negocio_id": string,"nome": string,"observacoes"?: string | null,"porte"?: Database["public"]['Enums']["porte"] | null,"raca"?: string | null,"saude"?: string | null,"sexo"?: Database["public"]['Enums']["sexo"] | null
+                    "alimentacao"?: string | null,"aparencia"?: NonNullable<Json>,"ativo"?: boolean,"atualizado_em"?: string,"castrado"?: boolean | null,"comportamento"?: string | null,"criado_em"?: string,"especial"?: boolean,"especial_detalhe"?: string | null,"especie"?: Database["public"]['Enums']["especie"],"fica_separado"?: boolean,"foto"?: string | null,"id"?: string,"inativo_em"?: string | null,"motivo_inativo"?: string | null,"nascimento"?: string | null,"negocio_id": string,"nome": string,"observacoes"?: string | null,"porte"?: Database["public"]['Enums']["porte"] | null,"raca"?: string | null,"saude"?: string | null,"sexo"?: Database["public"]['Enums']["sexo"] | null
                   }
                   Update: {
-                    "alimentacao"?: string | null,"aparencia"?: NonNullable<Json>,"ativo"?: boolean,"atualizado_em"?: string,"castrado"?: boolean | null,"comportamento"?: string | null,"criado_em"?: string,"especial"?: boolean,"especial_detalhe"?: string | null,"especie"?: Database["public"]['Enums']["especie"],"fica_separado"?: boolean,"foto"?: string | null,"id"?: string,"nascimento"?: string | null,"negocio_id"?: string,"nome"?: string,"observacoes"?: string | null,"porte"?: Database["public"]['Enums']["porte"] | null,"raca"?: string | null,"saude"?: string | null,"sexo"?: Database["public"]['Enums']["sexo"] | null
+                    "alimentacao"?: string | null,"aparencia"?: NonNullable<Json>,"ativo"?: boolean,"atualizado_em"?: string,"castrado"?: boolean | null,"comportamento"?: string | null,"criado_em"?: string,"especial"?: boolean,"especial_detalhe"?: string | null,"especie"?: Database["public"]['Enums']["especie"],"fica_separado"?: boolean,"foto"?: string | null,"id"?: string,"inativo_em"?: string | null,"motivo_inativo"?: string | null,"nascimento"?: string | null,"negocio_id"?: string,"nome"?: string,"observacoes"?: string | null,"porte"?: Database["public"]['Enums']["porte"] | null,"raca"?: string | null,"saude"?: string | null,"sexo"?: Database["public"]['Enums']["sexo"] | null
                   }
                   Relationships: [
                     {
@@ -689,11 +689,20 @@ isOneToOne: false
                 }
           }
           Functions: {
-            "calcular_orcamento":
+            "apagar_cao":
+{ Args: { "cao_id": string }; Returns: undefined
+                           },
+"calcular_orcamento":
 { Args: { "adicionais"?: (string)[],"caes": (string)[],"entrada": string,"saida": string,"servico_id": string }; Returns: Json
+                           },
+"cancelar_reserva":
+{ Args: { "reserva_id": string }; Returns: undefined
                            },
 "confirmar_reserva":
 { Args: { "ignorar_lotacao"?: boolean,"reserva_id": string }; Returns: undefined
+                           },
+"criar_cliente":
+{ Args: { "caes"?: Json,"email"?: string,"endereco"?: string,"negocio_id": string,"nome": string,"observacoes"?: string,"telefone"?: string }; Returns: string
                            },
 "criar_negocio":
 { Args: { "capacidade"?: number,"horario_corte"?: string,"modalidades"?: (Database["public"]['Enums']["modalidade"])[],"nome": string }; Returns: string
@@ -704,8 +713,17 @@ isOneToOne: false
 "gerar_tarefas":
 { Args: { "dia": string,"negocio_id": string }; Returns: number
                            },
+"mudar_situacao_cao":
+{ Args: { "cao_id": string,"situacao": string }; Returns: undefined
+                           },
 "registrar_pagamento":
 { Args: { "cobranca_id": string,"forma": Database["public"]['Enums']["forma_pagamento"],"observacoes"?: string,"pago_em"?: string,"valor"?: number }; Returns: string
+                           },
+"salvar_cao":
+{ Args: { "cao": Json,"negocio_id": string,"tutor_id": string }; Returns: string
+                           },
+"salvar_precos":
+{ Args: { "adicionais"?: (string)[],"precos": Json,"servico_id": string }; Returns: undefined
                            }
           }
           Enums: {

@@ -103,6 +103,10 @@ function RootNavigator() {
     <Stack screenOptions={{ headerShown: false }}>
       <Stack.Protected guard={logado && !!negocio}>
         <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="cliente/novo" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="cliente/[id]" />
+        <Stack.Screen name="cliente/[id]/editar" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="cliente/[id]/cao" options={{ presentation: 'modal' }} />
       </Stack.Protected>
       <Stack.Protected guard={logado && !negocio}>
         <Stack.Screen name="novo-negocio" />
