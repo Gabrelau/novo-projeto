@@ -110,6 +110,8 @@ function RootNavigator() {
         <Stack.Screen name="servico/[id]" options={{ presentation: 'modal' }} />
         <Stack.Screen name="negocio/hospedagem" options={{ presentation: 'modal' }} />
         <Stack.Screen name="negocio/temporadas" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="reserva/nova" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="reserva/[id]" />
       </Stack.Protected>
       <Stack.Protected guard={logado && !negocio}>
         <Stack.Screen name="novo-negocio" />

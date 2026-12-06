@@ -100,3 +100,11 @@ export const dataParaCampo = (data: Date) =>
 /** "1 pet", "2 pets". */
 export const plural = (quantidade: number, singular: string, pluralDe = `${singular}s`) =>
   `${quantidade} ${quantidade === 1 ? singular : pluralDe}`;
+
+export const rotuloEtapa: Record<Enums<'etapa_reserva'>, string> = {
+  orcamento: 'Orçamento',
+  confirmada: 'Confirmada',
+  em_andamento: 'Hospedado',
+  finalizada: 'Finalizada',
+  cancelada: 'Cancelada',
+};

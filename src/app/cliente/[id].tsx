@@ -5,6 +5,7 @@ import { Linking, Pressable, ScrollView, View } from 'react-native';
 import { RemoverCao, type AcaoDeRemover } from '@/components/cliente/remover-cao';
 import { EstadoConsulta } from '@/components/estado-consulta';
 import {
+  CalendarDotsIcon,
   CaretLeftIcon,
   EnvelopeSimpleIcon,
   MapPinIcon,
@@ -119,6 +120,16 @@ function ConteudoDaFicha({ ficha, recarregar }: { ficha: FichaCliente; recarrega
 
   return (
     <>
+      {ficha.ativo && caesAtivos.length > 0 && (
+        <Button
+          size="lg"
+          className="h-12 rounded-2xl"
+          onPress={() => router.push({ pathname: '/reserva/nova', params: { tutor: ficha.id } })}>
+          <CalendarDotsIcon size={18} color={colors.onPrimary} />
+          <ButtonText className="font-nunito-bold text-base">Nova reserva</ButtonText>
+        </Button>
+      )}
+
       <Card className="gap-3 rounded-3xl">
         <View className="flex-row flex-wrap items-center gap-2">
           <Heading size="md" className="font-nunito-bold font-normal">

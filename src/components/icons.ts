@@ -26,6 +26,7 @@ export { HouseLineIcon } from 'phosphor-react-native/src/icons/HouseLine';
 export { ListChecksIcon } from 'phosphor-react-native/src/icons/ListChecks';
 export { MagnifyingGlassIcon } from 'phosphor-react-native/src/icons/MagnifyingGlass';
 export { MapPinIcon } from 'phosphor-react-native/src/icons/MapPin';
+export { MinusIcon } from 'phosphor-react-native/src/icons/Minus';
 export { MoonIcon } from 'phosphor-react-native/src/icons/Moon';
 export { NoteIcon } from 'phosphor-react-native/src/icons/Note';
 export { PawPrintIcon } from 'phosphor-react-native/src/icons/PawPrint';
