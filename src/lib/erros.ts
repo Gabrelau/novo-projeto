@@ -1,5 +1,14 @@
 import { isAuthError } from '@supabase/supabase-js';
 
+/**
+ * Código que as funções do banco mandam junto com o erro para o app reagir,
+ * como "sem_vaga" ou "sem_preco".
+ */
+export function dicaDoErro(erro: unknown): string | undefined {
+  const hint = (erro as { hint?: unknown } | null)?.hint;
+  return typeof hint === 'string' && hint ? hint : undefined;
+}
+
 /** Traduz os erros do Supabase Auth mais comuns no login por código. */
 export function mensagemDeErro(erro: unknown): string {
   if (isAuthError(erro)) {

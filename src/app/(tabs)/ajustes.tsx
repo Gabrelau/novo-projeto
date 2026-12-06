@@ -12,8 +12,10 @@ import {
   SunIcon,
   TennisBallIcon,
   UsersThreeIcon,
+  WalletIcon,
   type Icon,
 } from '@/components/icons';
+import { router } from 'expo-router';
 import { useCallback } from 'react';
 import { Pressable, View } from 'react-native';
 
@@ -75,6 +77,13 @@ export default function AjustesScreen() {
   const { dados, erro, recarregar } = useConsulta(buscar);
 
   const horario = horarioPorExtenso(negocio.horario_corte);
+  const abrirHospedagem = () => router.push('/negocio/hospedagem');
+  const rotuloCobranca =
+    negocio.forma_cobranca === 'sinal_e_restante'
+      ? `Sinal de ${Number(negocio.sinal_percentual)}%`
+      : negocio.forma_cobranca === 'na_entrada'
+        ? 'Na entrada'
+        : 'Na saída';
   const temporadas = dados ? (dados.temporadas.length ? plural(dados.temporadas.length, 'período') : 'Nenhuma') : '…';
 
   return (
@@ -125,9 +134,28 @@ export default function AjustesScreen() {
         <Heading size="md" className="mb-2 font-nunito-bold font-normal">
           Hospedagem
         </Heading>
-        <Linha icon={UsersThreeIcon} tone="primary" titulo="Capacidade" valor={plural(negocio.capacidade, 'cão', 'cães')} />
-        <Linha icon={ClockIcon} tone="lilac" titulo="Horário da diária" valor={`${horario} às ${horario}`} />
-        <Linha icon={StarIcon} tone="sun" titulo="Alta temporada" valor={temporadas} />
+        <Linha
+          icon={UsersThreeIcon}
+          tone="primary"
+          titulo="Capacidade"
+          valor={plural(negocio.capacidade, 'cão', 'cães')}
+          onPress={abrirHospedagem}
+        />
+        <Linha
+          icon={ClockIcon}
+          tone="lilac"
+          titulo="Horário da diária"
+          valor={`${horario} às ${horario}`}
+          onPress={abrirHospedagem}
+        />
+        <Linha icon={WalletIcon} tone="mint" titulo="Cobrança" valor={rotuloCobranca} onPress={abrirHospedagem} />
+        <Linha
+          icon={StarIcon}
+          tone="sun"
+          titulo="Alta temporada"
+          valor={temporadas}
+          onPress={() => router.push('/negocio/temporadas')}
+        />
       </Card>
 
       <Card className="gap-1 rounded-3xl">
@@ -139,7 +167,12 @@ export default function AjustesScreen() {
         {dados?.servicos.map((servico) => {
           const { icon, tone } = iconeDoServico(servico);
           return (
-            <Pressable key={servico.id} className="flex-row items-center gap-3 py-2">
+            <Pressable
+              key={servico.id}
+              onPress={() => router.push({ pathname: '/servico/[id]', params: { id: servico.id } })}
+              accessibilityRole="button"
+              accessibilityLabel={`Preços de ${servico.nome}`}
+              className="flex-row items-center gap-3 py-2">
               <IconBubble icon={icon} tone={tone} size={36} />
               <Text className="flex-1 font-nunito-bold">{servico.nome}</Text>
               <Tag label={rotuloModalidade[servico.modalidade]} />
@@ -167,12 +200,12 @@ export default function AjustesScreen() {
   );
 }
 
-type LinhaProps = { icon: Icon; tone: Tone; titulo: string; valor: string };
+type LinhaProps = { icon: Icon; tone: Tone; titulo: string; valor: string; onPress: () => void };
 
-function Linha({ icon, tone, titulo, valor }: LinhaProps) {
+function Linha({ icon, tone, titulo, valor, onPress }: LinhaProps) {
   const { colors } = useTheme();
   return (
-    <Pressable className="flex-row items-center gap-3 py-2">
+    <Pressable onPress={onPress} accessibilityRole="button" className="flex-row items-center gap-3 py-2">
       <IconBubble icon={icon} tone={tone} size={36} />
       <Text className="flex-1 font-nunito-bold">{titulo}</Text>
       <Text className="text-muted-foreground">{valor}</Text>

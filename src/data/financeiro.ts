@@ -112,3 +112,22 @@ export async function buscarUltimosPagamentos(negocioId: string, quantidade: num
   if (error) throw error;
   return data.map(lerPagamento);
 }
+
+/** "Recebi": registra um pagamento. Sem `valor`, quita o que falta. */
+export async function registrarPagamento(cobrancaId: string, forma: Enums<'forma_pagamento'>, valor?: number) {
+  const { error } = await supabase.rpc('registrar_pagamento', {
+    cobranca_id: cobrancaId,
+    forma,
+    ...(valor !== undefined ? { valor } : {}),
+  });
+  if (error) throw error;
+}
+
+/** "Avisei o tutor": registra quando a cobrança foi feita. */
+export async function marcarTutorAvisado(cobrancaId: string) {
+  const { error } = await supabase
+    .from('cobrancas')
+    .update({ tutor_avisado_em: new Date().toISOString() })
+    .eq('id', cobrancaId);
+  if (error) throw error;
+}

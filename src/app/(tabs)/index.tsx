@@ -1,4 +1,14 @@
-import { BowlFoodIcon, CheckIcon, ListChecksIcon, PillIcon, SignInIcon, SignOutIcon, type Icon } from '@/components/icons';
+import {
+  BowlFoodIcon,
+  CheckIcon,
+  ListChecksIcon,
+  PawPrintIcon,
+  PillIcon,
+  SignInIcon,
+  SignOutIcon,
+  type Icon,
+} from '@/components/icons';
+import { router } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Pressable, View } from 'react-native';
 
@@ -39,10 +49,11 @@ function dataPorExtenso() {
 const iconeDaTarefa: Record<Tarefa['tipo'], { icon: Icon; tone: Tone }> = {
   refeicao: { icon: BowlFoodIcon, tone: 'sun' },
   remedio: { icon: PillIcon, tone: 'lilac' },
+  passeio: { icon: PawPrintIcon, tone: 'primary' },
   outra: { icon: ListChecksIcon, tone: 'mint' },
 };
 
-type Movimento = { chave: string; pet: Pet; horario: string; nota: string; alerta: boolean };
+type Movimento = { chave: string; reservaId: string; pet: Pet; horario: string; nota: string; alerta: boolean };
 
 export default function HojeScreen() {
   const negocio = useNegocio();
@@ -86,6 +97,7 @@ function ConteudoDeHoje({ hoje, reservas, tarefas, cobrancas }: ConteudoDeHojePr
     .flatMap((r) =>
       r.caes.map((pet) => ({
         chave: `${r.id}-${pet.id}`,
+        reservaId: r.id,
         pet,
         horario: horaDe(r.entrada),
         nota: emAberto.has(r.id) ? 'Pagamento pendente' : r.servico,
@@ -97,6 +109,7 @@ function ConteudoDeHoje({ hoje, reservas, tarefas, cobrancas }: ConteudoDeHojePr
     .flatMap((r) =>
       r.caes.map((pet) => ({
         chave: `${r.id}-${pet.id}`,
+        reservaId: r.id,
         pet,
         horario: horaDe(r.saida),
         nota: pet.pertences ? plural(pet.pertences, 'pertence') : r.servico,
@@ -128,7 +141,7 @@ function ConteudoDeHoje({ hoje, reservas, tarefas, cobrancas }: ConteudoDeHojePr
 
       <View className="flex-row flex-wrap gap-4">
         <MovementCard title="Entradas" icon={SignInIcon} tone="mint" items={entradas} vazio="Nenhuma entrada hoje." />
-        <MovementCard title="SaÃ­das" icon={SignOutIcon} tone="lilac" items={saidas} vazio="Nenhuma saÃ­da hoje." />
+        <MovementCard title="Saídas" icon={SignOutIcon} tone="lilac" items={saidas} vazio="Nenhuma saída hoje." />
       </View>
 
       <Rotina tarefas={tarefas} />
@@ -161,7 +174,7 @@ function ConteudoDeHoje({ hoje, reservas, tarefas, cobrancas }: ConteudoDeHojePr
 
 function Rotina({ tarefas }: { tarefas: Tarefa[] }) {
   const { colors } = useTheme();
-  // MarcaÃ§Ãµes feitas nesta tela, mostradas antes de o banco confirmar.
+  // Marcações feitas nesta tela, mostradas antes de o banco confirmar.
   const [marcadas, setMarcadas] = useState<Record<string, boolean>>({});
   const [aviso, setAviso] = useState<string | null>(null);
 
@@ -176,7 +189,7 @@ function Rotina({ tarefas }: { tarefas: Tarefa[] }) {
       await marcarTarefa(tarefa.id, feita);
     } catch (erro) {
       setMarcadas((atual) => ({ ...atual, [tarefa.id]: !feita }));
-      setAviso(`NÃ£o deu para salvar "${tarefa.titulo}": ${mensagemDeErro(erro)}`);
+      setAviso(`Não deu para salvar "${tarefa.titulo}": ${mensagemDeErro(erro)}`);
     }
   };
 
@@ -196,7 +209,7 @@ function Rotina({ tarefas }: { tarefas: Tarefa[] }) {
       {tarefas.map((tarefa) => {
         const feita = estaFeita(tarefa);
         const { icon, tone } = iconeDaTarefa[tarefa.tipo];
-        const detalhe = [tarefa.horario, tarefa.detalhe].filter(Boolean).join(' Â· ');
+        const detalhe = [tarefa.horario, tarefa.detalhe].filter(Boolean).join(' · ');
         return (
           <Pressable
             key={tarefa.id}
@@ -252,7 +265,12 @@ function MovementCard({ title, icon, tone, items, vazio }: MovementCardProps) {
       </View>
       {items.length === 0 && <ListaVazia texto={vazio} />}
       {items.map((item) => (
-        <View key={item.chave} className="flex-row items-center gap-3">
+        <Pressable
+          key={item.chave}
+          onPress={() => router.push({ pathname: '/reserva/[id]', params: { id: item.reservaId } })}
+          accessibilityRole="button"
+          accessibilityLabel={`Abrir a reserva de ${item.pet.nome}`}
+          className="flex-row items-center gap-3">
           <PetAvatar look={item.pet.look} size={44} />
           <View className="flex-1">
             <Text className="font-nunito-bold">{item.pet.nome}</Text>
@@ -261,7 +279,7 @@ function MovementCard({ title, icon, tone, items, vazio }: MovementCardProps) {
             </Text>
           </View>
           <Tag label={item.nota} tone={item.alerta ? 'danger' : 'neutral'} />
-        </View>
+        </Pressable>
       ))}
     </Card>
   );

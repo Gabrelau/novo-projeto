@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { AuthScreen } from '@/components/auth-screen';
-import { BedIcon, HouseLineIcon, TennisBallIcon, type Icon } from '@/components/icons';
+import { BedIcon, HouseLineIcon, type Icon } from '@/components/icons';
 import { Dog } from '@/components/illustrations/dog';
 import { TextField } from '@/components/text-field';
 import { Button, ButtonSpinner, ButtonText } from '@/components/ui/button';
@@ -15,10 +15,11 @@ import { supabase } from '@/lib/supabase';
 
 type Modalidade = Enums<'modalidade'>;
 
+// Passeio, visita de cuidador e adestramento (modalidade "sessao") entram
+// depois que hospedagem e creche estiverem prontas.
 const opcoes: { value: Modalidade; label: string; detalhe: string; icon: Icon }[] = [
   { value: 'estadia', label: 'Hospedagem', detalhe: 'O cão dorme aí', icon: BedIcon },
   { value: 'diaria', label: 'Creche', detalhe: 'Passa o dia', icon: HouseLineIcon },
-  { value: 'sessao', label: 'Sessões', detalhe: 'Passeio, adestramento, banho', icon: TennisBallIcon },
 ];
 
 export default function NovoNegocioScreen() {
@@ -112,6 +113,10 @@ export default function NovoNegocioScreen() {
               </Pressable>
             );
           })}
+          <Text size="xs" className="text-muted-foreground">
+            Passeio, visita de cuidador e adestramento chegam em breve. Banho, tosa e translado já vêm como
+            adicionais.
+          </Text>
         </View>
 
         {temVagas && (

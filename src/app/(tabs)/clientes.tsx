@@ -1,4 +1,5 @@
 import { CaretRightIcon, MagnifyingGlassIcon, PlusIcon, StarIcon, WhatsappLogoIcon } from '@/components/icons';
+import { router } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Pressable, View } from 'react-native';
 
@@ -41,7 +42,7 @@ export default function ClientesScreen() {
       subtitle={subtitulo}
       onAtualizar={recarregar}
       aside={
-        <Button className="rounded-full" onPress={() => {}}>
+        <Button className="rounded-full" onPress={() => router.push('/cliente/novo')}>
           <PlusIcon size={16} weight="bold" color={colors.onPrimary} />
           <ButtonText className="font-nunito-bold">Novo</ButtonText>
         </Button>
@@ -102,7 +103,11 @@ function ListaDeClientes({ clientes, busca, filtro }: { clientes: Cliente[]; bus
   }
 
   return lista.map((cliente) => (
-    <Pressable key={cliente.id} onPress={() => {}}>
+    <Pressable
+      key={cliente.id}
+      onPress={() => router.push({ pathname: '/cliente/[id]', params: { id: cliente.id } })}
+      accessibilityRole="button"
+      accessibilityLabel={`Abrir a ficha de ${cliente.nome}`}>
       <Card className="gap-3 rounded-3xl">
         <View className="flex-row items-center gap-3">
           {cliente.pets.length > 0 && (

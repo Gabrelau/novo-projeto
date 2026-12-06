@@ -1,4 +1,5 @@
 import { CaretLeftIcon, CaretRightIcon, PlusIcon, StarIcon } from '@/components/icons';
+import { router } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, Pressable, View } from 'react-native';
 
@@ -14,17 +15,21 @@ import { Progress, ProgressFilledTrack } from '@/components/ui/progress';
 import { Text } from '@/components/ui/text';
 import {
   buscarListaDeEspera,
+  buscarOrcamentosPendentes,
   buscarReservas,
   buscarTemporadas,
   ehAltaTemporada,
   esperaNoDia,
   hospedesDoDia,
+  reservasNoDia,
+  type OrcamentoPendente,
+  type Reserva,
 } from '@/data/reservas';
 import { useConsulta } from '@/hooks/use-consulta';
 import { useNegocio } from '@/hooks/use-session';
 import { useTheme } from '@/hooks/use-theme';
-import { comMaiuscula } from '@/lib/datas';
-import { plural } from '@/lib/formato';
+import { comMaiuscula, diaISO, diasEntre, horaDe } from '@/lib/datas';
+import { brl, plural } from '@/lib/formato';
 
 type Visao = 'mes' | 'semana' | 'dia';
 
@@ -52,12 +57,13 @@ export default function AgendaScreen() {
   const buscar = useCallback(async () => {
     const inicio = new Date(ano, mes, 1);
     const fim = new Date(ano, mes + 1, 1);
-    const [reservas, temporadas, espera] = await Promise.all([
+    const [reservas, temporadas, espera, orcamentos] = await Promise.all([
       buscarReservas(negocio.id, inicio, fim),
       buscarTemporadas(negocio.id, inicio, new Date(ano, mes + 1, 0)),
       buscarListaDeEspera(negocio.id, inicio, fim),
+      buscarOrcamentosPendentes(negocio.id),
     ]);
-    return { ano, mes, reservas, temporadas, espera };
+    return { ano, mes, reservas, temporadas, espera, orcamentos };
   }, [negocio.id, ano, mes]);
 
   const { dados, erro, carregando, recarregar } = useConsulta(buscar);
@@ -90,7 +96,11 @@ export default function AgendaScreen() {
       subtitle="Hospedagens e vagas"
       onAtualizar={recarregar}
       aside={
-        <Button className="rounded-full" onPress={() => {}}>
+        <Button
+          className="rounded-full"
+          onPress={() =>
+            router.push({ pathname: '/reserva/nova', params: { dia: diaISO(new Date(ano, mes, diaSelecionado)) } })
+          }>
           <PlusIcon size={16} weight="bold" color={colors.onPrimary} />
           <ButtonText className="font-nunito-bold">Reserva</ButtonText>
         </Button>
@@ -218,11 +228,14 @@ export default function AgendaScreen() {
       {dadosDoMes && (
         <DiaSelecionado
           data={new Date(ano, mes, diaSelecionado)}
-          {...hospedesDoDia(dadosDoMes.reservas, new Date(ano, mes, diaSelecionado), negocio.horario_corte)}
+          reservas={reservasNoDia(dadosDoMes.reservas, new Date(ano, mes, diaSelecionado))}
+          total={ocupacao(diaSelecionado)}
           alta={alta(diaSelecionado)}
           naEspera={esperaNoDia(dadosDoMes.espera, new Date(ano, mes, diaSelecionado), negocio.horario_corte)}
         />
       )}
+
+      {dadosDoMes && dadosDoMes.orcamentos.length > 0 && <OrcamentosPendentes orcamentos={dadosDoMes.orcamentos} />}
     </Screen>
   );
 }
@@ -238,13 +251,58 @@ function Legenda({ className, texto }: { className: string; texto: string }) {
   );
 }
 
-type DiaSelecionadoProps = ReturnType<typeof hospedesDoDia> & {
+/** "Entra às 14:00 · sai dia 12 às 12:00", relativo ao dia mostrado. */
+function horariosNoDia(reserva: Reserva, dia: Date) {
+  const mesmoDia = (data: Date) => diasEntre(dia, data) === 0;
+  const quando = (data: Date) => (mesmoDia(data) ? `às ${horaDe(data)}` : `dia ${data.getDate()} às ${horaDe(data)}`);
+  return `Entra ${quando(reserva.entrada)} · sai ${quando(reserva.saida)}`;
+}
+
+function OrcamentosPendentes({ orcamentos }: { orcamentos: OrcamentoPendente[] }) {
+  const { colors } = useTheme();
+  return (
+    <Card className="gap-3 rounded-3xl">
+      <View className="flex-row items-center gap-2">
+        <Heading size="md" className="flex-1 font-nunito-bold font-normal">
+          Orçamentos aguardando
+        </Heading>
+        <Tag label={String(orcamentos.length)} tone="sun" />
+      </View>
+      {orcamentos.map((orcamento) => (
+        <Pressable
+          key={orcamento.id}
+          onPress={() => router.push({ pathname: '/reserva/[id]', params: { id: orcamento.id } })}
+          accessibilityRole="button"
+          className="flex-row items-center gap-3">
+          <View className="flex-1">
+            <Text className="font-nunito-bold">
+              {orcamento.tutor} · {orcamento.caes.join(' e ')}
+            </Text>
+            <Text size="sm" className="text-muted-foreground">
+              {orcamento.servico} · {orcamento.entrada.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })} a{' '}
+              {orcamento.saida.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}
+              {orcamento.valor !== null ? ` · ${brl(orcamento.valor)}` : ''}
+            </Text>
+          </View>
+          <CaretRightIcon size={16} color={colors.textSecondary} />
+        </Pressable>
+      ))}
+    </Card>
+  );
+}
+
+type DiaSelecionadoProps = {
   data: Date;
+  /** Reservas que passam pelo dia. */
+  reservas: Reserva[];
+  /** Cães ocupando vaga no dia. */
+  total: number;
   alta: boolean;
   naEspera: number;
 };
 
-function DiaSelecionado({ data, familias, total, alta, naEspera }: DiaSelecionadoProps) {
+function DiaSelecionado({ data, reservas, total, alta, naEspera }: DiaSelecionadoProps) {
+  const { colors } = useTheme();
   const { capacidade } = useNegocio();
   const titulo = comMaiuscula(data.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' }));
 
@@ -260,13 +318,26 @@ function DiaSelecionado({ data, familias, total, alta, naEspera }: DiaSelecionad
           {naEspera > 0 && <Tag label={`Lista de espera: ${naEspera}`} tone="lilac" />}
         </View>
       </View>
-      {familias.length === 0 && <ListaVazia texto="Nenhum hóspede neste dia." />}
-      {familias.map(({ tutor, caes }) => (
-        <View key={tutor.id} className="gap-2 rounded-2xl bg-muted p-3">
-          <Text size="sm" className="font-nunito-bold text-muted-foreground">
-            {tutor.nome} · {plural(caes.length, 'pet')}
-          </Text>
-          {caes.map((pet) => (
+      {reservas.length === 0 && <ListaVazia texto="Nenhum hóspede neste dia." />}
+      {reservas.map((reserva) => (
+        <Pressable
+          key={reserva.id}
+          onPress={() => router.push({ pathname: '/reserva/[id]', params: { id: reserva.id } })}
+          accessibilityRole="button"
+          accessibilityLabel={`Abrir a reserva de ${reserva.tutor.nome}`}
+          className="gap-2 rounded-2xl bg-muted p-3">
+          <View className="flex-row items-center gap-2">
+            <View className="flex-1">
+              <Text size="sm" className="font-nunito-bold text-muted-foreground">
+                {reserva.tutor.nome} · {reserva.servico} · {plural(reserva.caes.length, 'pet')}
+              </Text>
+              <Text size="xs" className="text-muted-foreground">
+                {horariosNoDia(reserva, data)}
+              </Text>
+            </View>
+            <CaretRightIcon size={16} color={colors.textSecondary} />
+          </View>
+          {reserva.caes.map((pet) => (
             <View key={pet.id} className="flex-row items-center gap-3">
               <PetAvatar look={pet.look} size={40} />
               <View className="flex-1">
@@ -278,7 +349,7 @@ function DiaSelecionado({ data, familias, total, alta, naEspera }: DiaSelecionad
               {pet.especial && <Tag label="Especial" tone="lilac" icon={StarIcon} />}
             </View>
           ))}
-        </View>
+        </Pressable>
       ))}
     </Card>
   );
